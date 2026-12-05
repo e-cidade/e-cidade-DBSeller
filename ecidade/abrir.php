@@ -369,7 +369,7 @@ if (pg_numrows($result) == 0 or pg_numrows($result1) == 0) {
     db_putsession("DB_senha", $DB_SENHA);
     db_putsession("DB_user", $DB_USUARIO);
 
-    if (db_verifica_ip_banco() != '1') {
+    if (db_verifica_ip_banco((int) pg_result($result, 0, "id_usuario")) != '1') {
         $sMsg = _M(MENSAGEM . 'ip_nao_autorizado');
         db_logsmanual_demais(_M(MENSAGEM . 'logs_ip_nao_autorizado', $oParametrosMsg),
         pg_result($result, 0, "id_usuario"));
