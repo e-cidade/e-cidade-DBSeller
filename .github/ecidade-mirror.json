@@ -5,6 +5,6 @@
   "schema": 1,
   "source": "DBSeller/e-cidade",
   "upstream_default_branch": "master",
-  "upstream_default_sha": "e640eb485bf9a29f1fcda9c289c4ab23cffefe1d",
-  "upstream_fingerprint": "e086ef30d27b2da2f3f41857e3742f4dbb718bab2fbcc67a0ce31ac150fb6b75"
+  "upstream_default_sha": "84d153df21f61abbe0af772768de4e6b02821d7f",
+  "upstream_fingerprint": "eaf1b04547e5c5cba2f7a5d3ae6601253070a3b28772ef336e858f96ef155051"
 }
