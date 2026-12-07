@@ -25,6 +25,37 @@
  *                                licenca/licenca_pt.txt 
  */
 
+/*
+ * Seguranca: esta rotina nao exigia login e sobrescrevia libs/db_conn.php.
+ * Qualquer requisicao anonima derrubava o sistema (arquivo de conexao gravado com
+ * servidor/base vazios) e, em instalacoes que emulam register_globals para
+ * GET/POST, os valores da requisicao iam sem escape para o arquivo PHP
+ * (injecao de codigo).
+ * Agora: sessao de administrador obrigatoria, servidor/porta da conexao atual,
+ * nome da base validado, valores gravados com var_export() e sem system().
+ */
+include(modification("libs/db_stdlib.php"));
+include(modification("libs/db_conecta.php"));
+
+if (db_getsession("DB_id_usuario") != 1 && db_getsession("DB_administrador") != 1) {
+  header("HTTP/1.0 403 Forbidden");
+  echo "Acesso negado.";
+  exit;
+}
+
+$base_destino = isset($_POST["base_destino"]) ? $_POST["base_destino"] : (isset($_GET["base_destino"]) ? $_GET["base_destino"] : "");
+if (!preg_match('/^[A-Za-z0-9_]+$/', (string) $base_destino)) {
+  echo "Base de destino invalida.";
+  exit;
+}
+// db_conecta.php ja definiu servidor/porta a partir do db_conn.php ou da sessao
+$sServidor = (string) $DB_SERVIDOR;
+$sPorta    = (string) $DB_PORTA;
+if (!preg_match('/^[A-Za-z0-9._-]+$/', $sServidor) || !preg_match('/^[0-9]+$/', $sPorta)) {
+  echo "Servidor ou porta da conexao atual invalidos.";
+  exit;
+}
+
 umask(74);
 $arquivo_conn = "tmp/db_conn.php";
 $fd1 = fopen($arquivo_conn,"w");
@@ -36,16 +67,17 @@ fputs($fd1,'$DB_EXEC = "/usr/bin/dbs";'."\n");
 fputs($fd1,'$DB_NETSTAT = "netstat";'."\n");
 fputs($fd1,'$DB_USUARIO = "postgres";'."\n");
 fputs($fd1,'$DB_SENHA = "";'."\n");
-fputs($fd1,'$DB_SERVIDOR = "'.$DB_SERVIDOR.'";'."\n");
-fputs($fd1,'$DB_BASE = "'.$base_destino.'";'."\n");
+fputs($fd1,'$DB_SERVIDOR = '.var_export($sServidor, true).';'."\n");
+fputs($fd1,'$DB_BASE = '.var_export($base_destino, true).';'."\n");
 fputs($fd1,'$DB_BASE_CORRETA = "";'."\n");
-fputs($fd1,'$DB_PORTA = "'.$DB_PORTA.'";'."\n");
+fputs($fd1,'$DB_PORTA = '.var_export($sPorta, true).';'."\n");
 fputs($fd1,'$DB_SELLER = "on";'."\n");
 fputs($fd1,'?>'."\n");
 fclose($fd1);
-system("rm libs/db_conn.php");
 if(!@copy($arquivo_conn,"libs/db_conn.php")){
  echo "ERRO copiando arquivo conexão";
+ @unlink($arquivo_conn);
  exit;
 }
+@unlink($arquivo_conn);
 ?>

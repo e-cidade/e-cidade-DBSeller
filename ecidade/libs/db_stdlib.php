@@ -2877,11 +2877,11 @@ function db_logs($string = '', $codcam = 0, $chave = 0)
 
 
         $sql = "INSERT INTO db_logsacessa VALUES ($codsequen,
-                                              '" . db_getsession("DB_ip") . "',
+                                              '" . pg_escape_string(db_getsession("DB_ip")) . "',
                                               '" . date("Y-m-d") . "',
                                               '" . date("H:i:s") . "',
-                                              '" . $_SERVER["REQUEST_URI"] . "',
-                                              '$string',
+                                              '" . pg_escape_string($_SERVER["REQUEST_URI"]) . "',
+                                              '" . pg_escape_string($string) . "',
                                               " . db_getsession("DB_id_usuario") . ",
                                               " . db_getsession("DB_modulo") . ",
                                               " . $item . ",
@@ -2897,7 +2897,7 @@ function db_logs($string = '', $codcam = 0, $chave = 0)
 
 function db_logsmanual($string = '', $modulo = 0, $item = 0, $codcam = 0, $chave = 0)
 {
-    $sql = "INSERT INTO db_logsacessa VALUES (nextval('db_logsacessa_codsequen_seq'),'" . db_getsession("DB_ip") . "','" . date("Y-m-d") . "','" . date("H:i:s") . "','" . $_SERVER["REQUEST_URI"] . "','$string'," . db_getsession("DB_id_usuario") . "," . $modulo . "," . $item . "," . db_getsession("DB_coddepto") . "," . db_getsession("DB_instit") . ")";
+    $sql = "INSERT INTO db_logsacessa VALUES (nextval('db_logsacessa_codsequen_seq'),'" . pg_escape_string(db_getsession("DB_ip")) . "','" . date("Y-m-d") . "','" . date("H:i:s") . "','" . pg_escape_string($_SERVER["REQUEST_URI"]) . "','" . pg_escape_string($string) . "'," . db_getsession("DB_id_usuario") . "," . $modulo . "," . $item . "," . db_getsession("DB_coddepto") . "," . db_getsession("DB_instit") . ")";
     $rs = db_query($sql);
     if (!$rs) {
         die("Houve um problema ao realizar a auditoria do sistema.");
@@ -2913,7 +2913,7 @@ function db_logsmanual_demais($string = '', $id_usuario = 0, $modulo = 0, $item 
     }
 
     $db_ip = $_SERVER['REMOTE_ADDR'];
-    $sql = "INSERT INTO db_logsacessa VALUES (nextval('db_logsacessa_codsequen_seq'),'$db_ip','" . date("Y-m-d") . "','" . date("H:i:s") . "','" . $_SERVER["REQUEST_URI"] . "','$string',$id_usuario,$modulo,$item,$coddepto,$instit)";
+    $sql = "INSERT INTO db_logsacessa VALUES (nextval('db_logsacessa_codsequen_seq'),'" . pg_escape_string($db_ip) . "','" . date("Y-m-d") . "','" . date("H:i:s") . "','" . pg_escape_string($_SERVER["REQUEST_URI"]) . "','" . pg_escape_string($string) . "',$id_usuario,$modulo,$item,$coddepto,$instit)";
     $rs = db_query($sql);
     if (!$rs) {
         die("Houve um problema ao realizar a auditoria do sistema.");

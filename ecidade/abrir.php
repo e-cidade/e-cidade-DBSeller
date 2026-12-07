@@ -192,7 +192,7 @@ if (!empty($oTentativasAcesso->$DB_login)) {
      */
         $sSqlBloqueiaUsuario = "update db_usuarios                  ";
         $sSqlBloqueiaUsuario .= "   set usuarioativo  = 2            ";
-        $sSqlBloqueiaUsuario .= " where login         = '{$DB_login}'";
+        $sSqlBloqueiaUsuario .= " where login         = '" . pg_escape_string($conn, $DB_login) . "'";
         $sSqlBloqueiaUsuario .= "   and usuarioativo  = 1            ";
         $sSqlBloqueiaUsuario .= "   and administrador = 0            ";
         $rsBloqueiaUsuario = db_query($conn, $sSqlBloqueiaUsuario);
@@ -221,7 +221,7 @@ $sSql  = "select *                     \n";
 $sSql .= "  from db_usuarios           \n";
 $sSql .= " where usuarioativo <> '0'   \n";
 $sSql .= "   and usuext not in (1,2)   \n";
-$sSql .= "   and login = '{$DB_login}' \n";
+$sSql .= "   and login = '" . pg_escape_string($conn, $DB_login) . "' \n";
 $result = db_query($conn, $sSql);
 
 if ($DB_login != 'dbseller' && pg_num_rows($result) > 0 && pg_result($result, 0, "administrador") != 1) {
