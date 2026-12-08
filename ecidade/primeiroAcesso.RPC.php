@@ -82,14 +82,24 @@ try {
       }
 
       /**
+       * Seguranca: antes bastava informar qualquer id_usuario em situacao de
+       * primeiro acesso para definir a senha dele (tomada de conta sem login).
+       * Agora o token de ativacao (o mesmo recebido em primeiroAcesso.php?_=)
+       * e obrigatorio e validado, inclusive quanto a expiracao.
+       */
+      if( empty($oParametros->token) || !is_string($oParametros->token) ){
+        throw new BusinessException( _M( MENSAGEM . 'token_invalido' ) );
+      }
+
+      /**
        * Valida se usuário é apto para setar senha
        */
 
       $oParametros->id_usuario = (int)$oParametros->id_usuario;
 
-      $oUsuarioSistema  = new UsuarioSistema( pg_escape_string($oParametros->id_usuario) );
+      $oUsuarioSistema  = new UsuarioSistema( $oParametros->id_usuario );
 
-      if ( $oUsuarioSistema->validaPrimeiroAcesso() ) {
+      if ( $oUsuarioSistema->validaPrimeiroAcesso( $oParametros->token ) ) {
         /**
          * Seta senha nova e altera situação do usuario para ativo
          */
