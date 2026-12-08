@@ -515,7 +515,20 @@ class UsuarioSistema
      */
     public function getToken()
     {
-        return Encriptacao::hash($this->getDataToken() . $this->getIdUsuario());
+        /**
+         * Seguranca: o token era sha1(data do token . id do usuario), valor que
+         * qualquer pessoa calcula enumerando ids e datas recentes, permitindo
+         * definir a senha de usuarios em primeiro acesso. Agora e um HMAC com a
+         * chave da aplicacao (APP_KEY), desconhecida fora do servidor.
+         * Tokens ja enviados por e-mail com o calculo antigo deixam de valer.
+         */
+        $sChave = function_exists('env') ? (string) env('APP_KEY', '') : '';
+        if ($sChave === '' || $this->getDataToken() == '' || $this->getIdUsuario() == '') {
+            // Sem chave ou sem token gerado: valor aleatorio, que nunca confere
+            return bin2hex(random_bytes(20));
+        }
+
+        return hash_hmac('sha1', $this->getDataToken() . '|' . $this->getIdUsuario(), $sChave);
     }
 
     /**

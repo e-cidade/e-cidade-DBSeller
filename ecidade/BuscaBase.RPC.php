@@ -25,58 +25,73 @@
  *                                licenca/licenca_pt.txt
  */
 
+/*
+ * Seguranca: o termo pesquisado ia sem escape para o SQL executado na base
+ * template1 (SQL injection sem autenticacao) e a resposta trazia usuario e
+ * senha do banco em base64 para cada base encontrada. Agora o termo e escapado,
+ * o servidor e validado contra $DB_CONEXAO e as credenciais so sao devolvidas
+ * em ambiente local (APP_ENV=local), unico caso em que o login v4 as utiliza
+ * (ver AuthService/DatabaseMiddleware).
+ */
 require_once modification("libs/db_conn.php");
 require_once modification("libs/db_stdlib.php");
 require_once modification("libs/JSON.php");
 require_once modification("std/DBString.php");
 require_once modification("libs/db_utils.php");
 $oJson     = new services_json();
-$sBaseName = $_POST["string"];
+$sBaseName = isset($_POST["string"]) ? (string) $_POST["string"] : "";
 $aBases    = array();
 
-/*
- * Caso seja informado um servidor específico para pesquisa
- *
+if (!isset($DB_CONEXAO) || !is_array($DB_CONEXAO)) {
+  $DB_CONEXAO = array();
+}
+
+$lEnviaCredenciais = (env('APP_ENV') === 'local');
+
+/**
+ * Pesquisa as bases de um servidor configurado em $DB_CONEXAO
  */
-if (isset($servidor)) {
-  $Con    = @pg_connect("host=".$DB_CONEXAO[$servidor]["SERVIDOR"]." dbname=template1 port=".$DB_CONEXAO[$servidor]["PORTA"]." user=".$DB_CONEXAO[$servidor]["USUARIO"]." password=".$DB_CONEXAO[$servidor]["SENHA"]);
-  if ($Con) {
-	  $sSql   = "select '".$DB_CONEXAO[$servidor]["SERVIDOR"].":'||'".$DB_CONEXAO[$servidor]["PORTA"].":'||'".base64_encode($DB_CONEXAO[$servidor]["USUARIO"]).":'||'".base64_encode($DB_CONEXAO[$servidor]["SENHA"]).":'||datname as cod,
-	                      '".$DB_CONEXAO[$servidor]["SERVIDOR"].":'||'".$DB_CONEXAO[$servidor]["PORTA"].":'||datname as label
-	                 FROM pg_database
-	                where datname ilike '%".$sBaseName."%' ORDER BY datname";
-	  $rsBase = db_query($Con,$sSql);
-	  if (pg_numrows($rsBase) > 0) {
-	    for ($i=0; $i<pg_numrows($rsBase); $i++) {
-	       $oBase = db_utils::fieldsMemory($rsBase, $i, false, false, true);
-	       $aBases[] = $oBase;
-	    }
-	  }
-	  pg_close($Con);
+function buscaBasesServidor(array $aConexao, $sBaseName, $lEnviaCredenciais) {
+
+  $aRetorno = array();
+  $Con      = @pg_connect("host=".$aConexao["SERVIDOR"]." dbname=template1 port=".$aConexao["PORTA"]." user=".$aConexao["USUARIO"]." password=".$aConexao["SENHA"]);
+  if (!$Con) {
+    return $aRetorno;
   }
-/*
- * Caso não seja informado nenhum servidor específico
- *
- */
+
+  $sUsuario = $lEnviaCredenciais ? base64_encode($aConexao["USUARIO"]) : "";
+  $sSenha   = $lEnviaCredenciais ? base64_encode($aConexao["SENHA"]) : "";
+  $sPrefixo = $aConexao["SERVIDOR"].":".$aConexao["PORTA"].":";
+  $sTermo   = pg_escape_string($Con, str_replace(array("\\", "%", "_"), array("\\\\", "\\%", "\\_"), $sBaseName));
+
+  $sSql  = "select '".pg_escape_string($Con, $sPrefixo.$sUsuario.":".$sSenha.":")."'||datname as cod, ";
+  $sSql .= "       '".pg_escape_string($Con, $sPrefixo)."'||datname as label ";
+  $sSql .= "  from pg_database ";
+  $sSql .= " where datname ilike '%".$sTermo."%' order by datname";
+
+  $rsBase = db_query($Con, $sSql);
+  if ($rsBase && pg_numrows($rsBase) > 0) {
+    for ($i = 0; $i < pg_numrows($rsBase); $i++) {
+      $aRetorno[] = db_utils::fieldsMemory($rsBase, $i, false, false, true);
+    }
+  }
+  pg_close($Con);
+  return $aRetorno;
+}
+
+$sServidor = isset($_POST["servidor"]) ? (string) $_POST["servidor"] : "";
+
+if ($sServidor !== "") {
+
+  // Servidor especifico: deve ser um indice existente de $DB_CONEXAO
+  if (ctype_digit($sServidor) && isset($DB_CONEXAO[(int) $sServidor])) {
+    $aBases = buscaBasesServidor($DB_CONEXAO[(int) $sServidor], $sBaseName, $lEnviaCredenciais);
+  }
 } else {
-	for ($x=0; $x < count($DB_CONEXAO); $x++) {
-	  $Con    = @pg_connect("host=".$DB_CONEXAO[$x]["SERVIDOR"]." dbname=template1 port=".$DB_CONEXAO[$x]["PORTA"]." user=".$DB_CONEXAO[$x]["USUARIO"]." password=".$DB_CONEXAO[$x]["SENHA"]);
-	  if(!$Con){
-	  	continue;
-	  }
-	  $sSql   = "select '".$DB_CONEXAO[$x]["SERVIDOR"].":'||'".$DB_CONEXAO[$x]["PORTA"].":'||'".base64_encode($DB_CONEXAO[$x]["USUARIO"]).":'||'".base64_encode($DB_CONEXAO[$x]["SENHA"]).":'||datname as cod,
-	                    '".$DB_CONEXAO[$x]["SERVIDOR"].":'||'".$DB_CONEXAO[$x]["PORTA"].":'||datname as label
-	               FROM pg_database
-	              where datname ilike '%".$sBaseName."%' ORDER BY datname";
-	  $rsBase = db_query($Con,$sSql);
-	  if (pg_numrows($rsBase) > 0) {
-	     for ($i=0; $i<pg_numrows($rsBase); $i++) {
-	         $oBase = db_utils::fieldsMemory($rsBase, $i, false, false, true);
-	         $aBases[] = $oBase;
-	     }
-	  }
-	  pg_close($Con);
-	}
+
+  foreach ($DB_CONEXAO as $aConexao) {
+    $aBases = array_merge($aBases, buscaBasesServidor($aConexao, $sBaseName, $lEnviaCredenciais));
+  }
 }
 
 if (count($aBases) == 0 ) {

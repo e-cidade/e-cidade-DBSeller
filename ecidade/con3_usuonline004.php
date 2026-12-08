@@ -25,17 +25,34 @@
  *                                licenca/licenca_pt.txt 
  */
 
-session_start();
+/*
+ * Seguranca: esta tela nao exigia login, recebia $arquivo via parse_str da URL,
+ * aceitava "../" e executava shell_exec("rm -f chat/".$arquivo) -- injecao de
+ * comando sem autenticacao. Agora: sessao obrigatoria (db_conecta.php), nome de
+ * arquivo restrito a [A-Za-z0-9._-] dentro de chat/, unlink() no lugar do shell
+ * e saida escapada.
+ */
 include("libs/db_stdlib.php");
-parse_str($HTTP_SERVER_VARS['QUERY_STRING']);
+include("libs/db_conecta.php");
 
-if(isset($HTTP_POST_VARS["sair"])) {
-  $fp = fopen("chat/".$arquivo,"r+");
-  $str = "\n"."2#".time()."#".$usuario."#"."CONVERSA ENCERRADA";
-  fseek($fp,0,SEEK_END);
-  fputs($fp,$str,strlen($str));
-  fclose($fp);  
-  shell_exec("rm -f chat/".$arquivo);
+$arquivo = isset($_GET["arquivo"]) ? $_GET["arquivo"] : (isset($_POST["arquivo"]) ? $_POST["arquivo"] : "");
+$arquivo = basename((string) $arquivo);
+if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/', $arquivo)) {
+  $arquivo = "";
+}
+$sArquivoChat  = "chat/".$arquivo;
+$lArquivoChat  = ($arquivo != "" && is_file($sArquivoChat));
+$usuario       = db_getsession("DB_login");
+
+if(isset($_POST["sair"])) {
+  if ($lArquivoChat) {
+    $fp = fopen($sArquivoChat,"r+");
+    $str = "\n"."2#".time()."#".$usuario."#"."CONVERSA ENCERRADA";
+    fseek($fp,0,SEEK_END);
+    fputs($fp,$str,strlen($str));
+    fclose($fp);
+    @unlink($sArquivoChat);
+  }
   ?>
   <script>
   window.opener.document.getElementById('sol').style.visibility = 'hidden';
@@ -46,9 +63,9 @@ if(isset($HTTP_POST_VARS["sair"])) {
 }
 
 
-if(isset($HTTP_POST_VARS["texto"])) {
-  $fp = fopen("chat/".$arquivo,"r+");
-  $str = "\n"."2#".time()."#".$usuario."#".$HTTP_POST_VARS["texto"];
+if(isset($_POST["texto"]) && $lArquivoChat) {
+  $fp = fopen($sArquivoChat,"r+");
+  $str = "\n"."2#".time()."#".$usuario."#".str_replace(array("\r", "\n"), " ", $_POST["texto"]);
   fseek($fp,0,SEEK_END);
   fputs($fp,$str,strlen($str));
   fclose($fp);
@@ -76,7 +93,7 @@ function js_submeter() {
 <table width="97%" border="0" cellpadding="0" cellspacing="0">
   <tr>
     <td align="center" style="border: 1px solid #000000">
-	<iframe frameborder="0" name="chat" src="con3_usuonline013.php?arquivo=<?=$arquivo?>" height="400" width="380"></iframe>
+	<iframe frameborder="0" name="chat" src="con3_usuonline013.php?arquivo=<?=urlencode($arquivo)?>" height="400" width="380"></iframe>
 	</td>
   </tr>
   <tr>

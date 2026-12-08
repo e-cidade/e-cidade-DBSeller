@@ -46,7 +46,14 @@ $oJson   = new Services_JSON();
 /**
  * Lê o contéudo do arquivo de log gerado
  */
-$sArquivoLog  = file_get_contents( "{$oGet->sCaminhoArquivo}" );
+require_once(modification("libs/db_caminho_permitido.php"));
+// Seguranca: o caminho vinha da URL sem validacao (leitura de qualquer arquivo)
+$sCaminhoLog = db_caminho_permitido((string) $oGet->sCaminhoArquivo, array(ECIDADE_PATH . "tmp", sys_get_temp_dir()));
+if ($sCaminhoLog === false) {
+  db_redireciona('db_erros.php?fechar=true&db_erro=Arquivo de log invalido.');
+  exit;
+}
+$sArquivoLog  = file_get_contents( $sCaminhoLog );
 $oJsonArquivo = JSON::create()->parse($sArquivoLog, null);
 
 /**

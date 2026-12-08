@@ -25,6 +25,16 @@
  *                                licenca/licenca_pt.txt 
  */
 
+/*
+ * Seguranca: script de linha de comando. Com register_argc_argv = On, uma
+ * requisicao web preenchia $argv pela query string e executava a rotina sem
+ * login (unificacao de CGM, inativacao de usuarios, ajustes em massa).
+ */
+if (php_sapi_name() != 'cli') {
+  header('HTTP/1.0 404 Not Found');
+  exit;
+}
+
 require(modification("libs/db_stdlib.php"));
 require(modification("libs/db_conn.php"));
 require(modification("classes/db_db_usuarios_classe.php"));

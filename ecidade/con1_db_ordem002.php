@@ -155,7 +155,17 @@ if(isset($alterar)){
       $numarq = sizeof($arquivos);
       $matriz= explode("-",$descrimg);
       for ($i=0;$i<$numarq;$i++) {
-        $nomearquivo = $arquivos[$i].".dbordem";
+        // Seguranca: $arquivos[] vem do POST; antes ia direto para pg_lo_import()
+        // (leitura de qualquer arquivo do servidor para o banco) e para
+        // system("rm -f ...") (execucao de comandos). Aceita somente o arquivo
+        // temporario de upload copiado por con6_andamentoanexar.php.
+        $sDirUpload  = realpath(ini_get("upload_tmp_dir") ? ini_get("upload_tmp_dir") : sys_get_temp_dir());
+        $nomearquivo = (string) $arquivos[$i].".dbordem";
+        if (!preg_match('/^php[A-Za-z0-9]+\.dbordem$/', basename($nomearquivo))
+            || $sDirUpload === false || realpath(dirname($nomearquivo)) !== $sDirUpload
+            || !is_file($nomearquivo)) {
+          die("Erro(39). Arquivo anexado invalido.");
+        }
         $oid = pg_lo_import($nomearquivo) or die($nomearquivo." Erro(39). Gravando imagem na tabela.");
 	$cldb_ordemimagens->codordem=$codordem;
 	$cldb_ordemimagens->codimg=$maiorcod;
@@ -165,7 +175,7 @@ if(isset($alterar)){
 	if($cldb_ordemimagens->erro_status==0){
 	  $sqlerro=true;
 	}
-	system("rm -f ".$nomearquivo);
+	@unlink($nomearquivo);
 	$maiorcod++;
       }
       $erro_msg=$cldb_ordemimagens->erro_msg;

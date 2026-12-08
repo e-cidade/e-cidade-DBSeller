@@ -25,25 +25,30 @@
  *                                licenca/licenca_pt.txt 
  */
 
-include(modification("libs/db_conn.php"));
+/*
+ * Seguranca: a tela nao exigia login, fazia parse_str() da query string (o que
+ * permitia sobrescrever ate $DB_SERVIDOR/$DB_USUARIO) e usava $codigo sem aspas
+ * nem cast no SQL (SQL injection sem autenticacao). Agora a sessao e obrigatoria
+ * (db_conecta.php abre a conexao) e $codigo e convertido para inteiro.
+ */
 require(modification("libs/db_stdlib.php"));
+require(modification("libs/db_conecta.php"));
 define('FPDF_FONTPATH','fpdf151/font/');
 require(modification('fpdf151/fpdf.php'));
 
-parse_str($HTTP_SERVER_VARS["QUERY_STRING"]);
-
-if(!($conn = pg_connect("host=$DB_SERVIDOR dbname=$DB_BASE port=$DB_PORTA user=$DB_USUARIO password=$DB_SENHA"))) {
-  echo "Erro(10) ao tentar conectar no servidor.";
-  exit;
-}
+$codigo = isset($_GET["codigo"]) ? (int) $_GET["codigo"] : 0;
 
   $campos = db_query("select nomecam,posxmodelo,posymodelo from db_carnescampos where codmodelo = $codigo");
   $result = db_query("select * from cgm limit 10");
   $nomeimg = db_query("select nomemodelo,imgmodelo,orientacao from db_carnesimg where codmodelo = $codigo");
-  $arquivo = str_replace(" ","_",pg_result($nomeimg,0,"nomemodelo")).".jpg";
+  if (!$nomeimg || pg_numrows($nomeimg) == 0) {
+    echo "Modelo de carne nao encontrado.";
+    exit;
+  }
+  $arquivo = preg_replace('/[^A-Za-z0-9_-]/', '_', basename(pg_result($nomeimg,0,"nomemodelo"))).".jpg";
   db_query("begin");
   $oid = pg_result($nomeimg,0,"imgmodelo");
-  pg_loexport($oid,$arquivo);
+  pg_loexport($oid,"tmp/".$arquivo);
   db_query("end");
   $orientacao = pg_result($nomeimg,0,"orientacao");
   if($orientacao == "R") {
