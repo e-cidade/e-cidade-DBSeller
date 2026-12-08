@@ -1,4 +1,5 @@
-<input type="hidden" id="usuario" value="<?php echo $oUsuarioSistema->getIdUsuario(); ?>" />
+<input type="hidden" id="usuario" value="<?php echo (int) $oUsuarioSistema->getIdUsuario(); ?>" />
+<input type="hidden" id="token" value="<?php echo htmlspecialchars((string) $oGet->_, ENT_QUOTES, 'ISO-8859-1'); ?>" />
 
 <label>Login:</label>
 <input size="15" type="text" readonly="readonly" value="<?php echo $oUsuarioSistema->getLogin(); ?>"/>
@@ -35,7 +36,8 @@
     var oDados = {
           exec : "alteraSenha",
           senha : calcMD5( $('#senha').val() ),
-          id_usuario : $('#usuario').val()
+          id_usuario : $('#usuario').val(),
+          token : $('#token').val()
         };
 
     $.ajax({
