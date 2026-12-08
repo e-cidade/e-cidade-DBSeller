@@ -36,7 +36,10 @@ $oPdf->ln(5);
 $oGet  = db_utils::postMemory($_GET);
 $oJson = new services_json();
 
-if ( !file_exists( $oGet->arquivo_erro )) {
+require_once(modification("libs/db_caminho_permitido.php"));
+// Seguranca: o caminho vinha da URL sem validacao (leitura de qualquer arquivo)
+$oGet->arquivo_erro = db_caminho_permitido((string) $oGet->arquivo_erro, array(ECIDADE_PATH . "tmp", sys_get_temp_dir()));
+if ( $oGet->arquivo_erro === false || !file_exists( $oGet->arquivo_erro )) {
   db_redireciona('db_erros.php?fechar=true&db_erro=Não foi possível gerar arquivo de log.');
 }
 

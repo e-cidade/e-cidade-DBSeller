@@ -78,7 +78,10 @@ switch ($oParam->exec) {
             if (!isset($oParam->arquivo)) {
                 throw new Exception('Arquivo não informado.');
             }
-            if (!file_exists($oParam->arquivo)) {
+            // Seguranca: o caminho vinha do cliente sem validacao
+            require_once(modification("libs/db_caminho_permitido.php"));
+            $oParam->arquivo = db_caminho_permitido((string) $oParam->arquivo, array(ECIDADE_PATH . "tmp", sys_get_temp_dir()), array("txt"));
+            if ($oParam->arquivo === false || !file_exists($oParam->arquivo)) {
                 throw new Exception('Arquivo informado não foi encontrado para realizar a importação.');
             }
 

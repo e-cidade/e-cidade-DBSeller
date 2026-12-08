@@ -132,7 +132,11 @@ try {
         $_SESSION["DB_ultima_linha_trace_log"] = 0;
       }
   
-      $hArquivoAberto = @fopen($oParametros->sArquivo, "r");
+      // Seguranca: sArquivo vinha do cliente sem validacao (leitura de qualquer
+      // arquivo, ex.: libs/db_conn.php). Aceita somente os logs de tmp/.
+      require_once(modification("libs/db_caminho_permitido.php"));
+      $sArquivoTrace  = db_caminho_permitido((string) $oParametros->sArquivo, array(ECIDADE_PATH . "tmp"), array("log"));
+      $hArquivoAberto = $sArquivoTrace === false ? false : @fopen($sArquivoTrace, "r");
 
       if ( $hArquivoAberto === false ) {
         throw new FileException("Erro ao abrir arquivo");
