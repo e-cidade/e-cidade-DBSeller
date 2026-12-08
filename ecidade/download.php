@@ -25,7 +25,15 @@
  *                                licenca/licenca_pt.txt 
  */
 
-require_once(modification("libs/db_conn.php"));
+/*
+ * Seguranca: este script nao exigia login e fazia readfile($_GET["file"]) sem
+ * validar o caminho, entregando qualquer arquivo do servidor (libs/db_conn.php,
+ * sessoes, /etc/passwd) e, com file=bkp-ecidade, o dump completo da base.
+ * Agora: sessao obrigatoria; arquivos comuns somente de tmp/ (basename);
+ * o dump exige administrador e data no formato AAAAMMDD.
+ */
+require_once(modification("libs/db_stdlib.php"));
+require_once(modification("libs/db_conecta.php"));
 
 
 function db_parse_ini_file($file, $ProcessSections=false){
@@ -58,15 +66,26 @@ function db_parse_ini_file($file, $ProcessSections=false){
 }
 
 
-$file = $_GET["file"];
+$file = isset($_GET["file"]) ? (string) $_GET["file"] : "";
 
 
 if( $file == "bkp-ecidade" ) {
 
-  $date = $_GET["date"];
+  if (db_getsession("DB_id_usuario") != 1 && db_getsession("DB_administrador") != 1) {
+    header("HTTP/1.0 403 Forbidden");
+    echo "Acesso negado.";
+    exit;
+  }
+
+  $date = isset($_GET["date"]) ? (string) $_GET["date"] : "";
 
   if( empty($date) ) {
     echo "Data não informada";
+    exit;
+  }
+
+  if (!preg_match('/^[0-9]{8}$/', $date)) {
+    echo "Data inválida";
     exit;
   }
 
@@ -81,9 +100,22 @@ if( $file == "bkp-ecidade" ) {
   $mime = "application/bzip";
 } else {
   $mime = "application/octet-stream";
+
+  // Somente arquivos gerados em tmp/, sem subdiretorios nem dotfiles
+  $sNome = basename(str_replace("\\", "/", $file));
+  if ($sNome === "" || $sNome[0] == "." || substr(strtolower($sNome), -4) == ".php") {
+    header("HTTP/1.0 403 Forbidden");
+    exit;
+  }
+  $sDirTmp = realpath(__DIR__ . "/tmp");
+  $file    = realpath($sDirTmp . "/" . $sNome);
+  if ($sDirTmp === false || $file === false || strpos($file, $sDirTmp . DIRECTORY_SEPARATOR) !== 0) {
+    header("HTTP/1.0 404 Not Found");
+    exit;
+  }
 }
 
-if (file_exists($file)) {
+if (is_file($file)) {
   header('Content-Description: File Transfer');
   header('Content-Type: '.$mime);
   header('Content-Disposition: attachment; filename='.basename($file));
