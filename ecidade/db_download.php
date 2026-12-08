@@ -25,7 +25,18 @@
  *                                licenca/licenca_pt.txt
  */
 
-if(isset($arquivo) && trim($arquivo)!=""){
+/*
+ * Seguranca: o script nao exigia login, recebia $arquivo do register_globals
+ * emulado e so checava se o caminho continha "/tmp/" em qualquer posicao.
+ * Agora: sessao obrigatoria e o arquivo deve estar diretamente sob tmp/ do
+ * e-Cidade ou sob o diretorio temporario do sistema, nunca uma sessao PHP.
+ */
+require_once(modification("libs/db_stdlib.php"));
+require_once(modification("libs/db_conecta.php"));
+
+$arquivo = isset($_GET["arquivo"]) ? $_GET["arquivo"] : (isset($_POST["arquivo"]) ? $_POST["arquivo"] : "");
+
+if(is_string($arquivo) && trim($arquivo)!=""){
   $filename = $arquivo;
   $filename = realpath($filename);
 
@@ -39,7 +50,15 @@ if(isset($arquivo) && trim($arquivo)!=""){
       throw new Exception('Sem permissão para realizar download do arquivo.<br/>Contate suporte.');
     }
 
-    if ( strpos($filename, '/tmp/') === false && strpos($filename, __DIR__ . '/tmp/') === false ) {
+    $aDiretoriosPermitidos = array_filter(array(realpath(__DIR__ . '/tmp'), realpath(sys_get_temp_dir())));
+    $lPermitido = false;
+    foreach ($aDiretoriosPermitidos as $sDiretorio) {
+      if (strpos($filename, $sDiretorio . DIRECTORY_SEPARATOR) === 0) {
+        $lPermitido = true;
+      }
+    }
+
+    if ( !$lPermitido || !is_file($filename) || strpos(basename($filename), 'sess_') === 0 || basename($filename) === '' || substr(basename($filename), 0, 1) === '.' ) {
       throw new Exception('Sem permissão para realizar download do arquivo.<br/>Contate suporte.');
     }
 
