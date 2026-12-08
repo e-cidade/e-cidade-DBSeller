@@ -36,6 +36,14 @@ header("Content-type: application/xml; charset=ISO-8859-1");
 $oJson             = new services_json();
 $oParam            = db_utils::postMemory($_POST);
 $oParam->sUrl      = $oParam->sUrl;
-echo $sXml = str_replace("\\n","",file_get_contents($oParam->sUrl));
+require_once(modification("libs/db_caminho_permitido.php"));
+// Seguranca: sUrl ia direto para file_get_contents() (leitura de qualquer
+// arquivo e SSRF). Aceita somente XML em config/ ou tmp/ do e-Cidade.
+$sArquivoXml = db_caminho_permitido((string) $oParam->sUrl, array(ECIDADE_PATH . "config", ECIDADE_PATH . "tmp"), array("xml"));
+if ($sArquivoXml === false) {
+  header("HTTP/1.0 403 Forbidden");
+  exit;
+}
+echo $sXml = str_replace("\\n","",file_get_contents($sArquivoXml));
 
 ?>
