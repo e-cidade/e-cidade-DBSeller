@@ -26,7 +26,18 @@
  *                                licenca/licenca_pt.txt
  */
 
-session_start();
+/*
+ * Seguranca: este script chamava session_start() e depois gravava em $_SESSION
+ * um usuario administrador (id 1). A sessao era persistida e o cookie devolvido
+ * a quem acessasse a URL, dando sessao de administrador valida em todo o
+ * sistema sem login. Agora nenhuma sessao PHP e iniciada: $_SESSION existe
+ * somente em memoria durante a requisicao SOAP (db_conecta.php nao inicia
+ * sessao quando $_SESSION ja esta definido) e e descartada ao final.
+ */
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_abort();
+}
+unset($_SESSION);
 
 /**
  * Leva a intancia da Execução do Programa para a pasta RAIZ do e-Cidade.
@@ -124,3 +135,8 @@ $oSoapServer = new SoapServer(
 );
 $oSoapServer->setClass("DBWebService");
 $oSoapServer->handle();
+
+// Garante que a sessao em memoria nunca seja gravada
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_abort();
+}
