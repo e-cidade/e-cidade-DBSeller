@@ -49,14 +49,17 @@
 
 <script>
   var F = parent.document.form1.elements['arquivos[]'];
-  F.options[F.length] = new Option('<?=$name?>', '<?=$tmp_name?>', false, false);
+  F.options[F.length] = new Option('<?=addcslashes($name, "\\'\"\r\n<>/")?>', '<?=addcslashes($tmp_name, "\\'\"\r\n<>/")?>', false, false);
   parent.js_trocacordeselect();
  // alert('Arquivo foi anexado com sucesso!');
 </script>
 
 <?php
 	  // Verifica o tamanho do arquivo a ser copiadoé menor que o permitido, caso nao seja exibe alerta  de erro, senao passa a linha de baixo
-      system("cp ".$tmp_name." ".$tmp_name.".dbordem");
+      // Seguranca: copy() no lugar de system("cp ...")
+      if (is_uploaded_file($tmp_name)) {
+        @copy($tmp_name, $tmp_name.".dbordem");
+      }
   } 
 ?>
 <table  bgcolor="#CCCCCC" align="top" width="100%">
