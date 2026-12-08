@@ -34,6 +34,10 @@ foreach ($queryString as $key => $value) {
     ${$key} = $value;
 }
 
+require_once(modification("dbforms/db_classes_iframe_arquivo.php"));
+if (!db_classes_iframe_arquivo_valido(isset($arquivo) ? $arquivo : "")) {
+  $arquivo = "";
+}
 if (file_exists(base64_decode($arquivo))) {
     require(modification(base64_decode($arquivo)));
 } else {

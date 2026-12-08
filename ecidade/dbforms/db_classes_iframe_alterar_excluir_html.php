@@ -30,6 +30,10 @@ require(modification("libs/db_conecta.php"));
 
 parse_str(($HTTP_SERVER_VARS['QUERY_STRING']));
 
+require_once(modification("dbforms/db_classes_iframe_arquivo.php"));
+if (!db_classes_iframe_arquivo_valido(isset($arquivo) ? $arquivo : "")) {
+  $arquivo = "";
+}
 if(file_exists(base64_decode($arquivo))){
   include(modification(base64_decode($arquivo)));
 }else{
