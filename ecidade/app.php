@@ -114,6 +114,27 @@ try {
         exit;
     }
 
+    // security issue
+    // o .htaccess nega dotfiles e extensoes sensiveis no acesso direto, mas
+    // FrontController.php?_path=.env (ou .user.ini, .git/config, *.sql, *.sh)
+    // passava pelo front controller e o arquivo era entregue como asset.
+    if (!$isLaravel) {
+        $sCaminhoNormalizado = str_replace('\\', '/', $filePath);
+        foreach (explode('/', $sCaminhoNormalizado) as $sSegmento) {
+            if ($sSegmento !== '' && $sSegmento[0] === '.') {
+                throw new ResponseException('Página não encontrada: ' . $filePath, 404);
+            }
+        }
+
+        $aExtensoesBloqueadas = array(
+            'env', 'ini', 'sh', 'bash', 'sql', 'yml', 'yaml', 'log', 'conf', 'dist', 'lock',
+            'bak', 'old', 'orig', 'swp', 'backup', 'pgbkp', 'dump', 'phtml', 'phar', 'inc'
+        );
+        if (in_array(strtolower($fileExtension), $aExtensoesBloqueadas)) {
+            throw new ResponseException('Página não encontrada: ' . $filePath, 404);
+        }
+    }
+
     if (!$isLaravel) {
         $front->fixQueryString();
     }
