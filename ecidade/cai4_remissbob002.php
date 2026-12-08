@@ -25,18 +25,24 @@
  *                                licenca/licenca_pt.txt
  */
 
-include(modification("libs/db_conn.php"));
+/*
+ * Seguranca: a tela nao exigia login, fazia parse_str() da query string (texto
+ * ou base64), o que permitia sobrescrever as variaveis de conexao, e usava $id
+ * e $data sem escape no SQL (SQL injection sem autenticacao). Agora a sessao e
+ * obrigatoria (db_conecta.php abre a conexao), $id e inteiro e $data e
+ * validada no formato AAAA-MM-DD.
+ */
 require(modification("libs/db_stdlib.php"));
+require(modification("libs/db_conecta.php"));
 include(modification("libs/db_sql.php"));
 
 define('FPDF_FONTPATH','fpdf151/font/');
 require(modification('fpdf151/fpdf.php'));
-parse_str($HTTP_SERVER_VARS["QUERY_STRING"]);
-if(!isset($DB_login)) {
-  parse_str(base64_decode($HTTP_SERVER_VARS["QUERY_STRING"]));
-}
-if(!($conn = pg_connect("host=$DB_SERVIDOR dbname=$DB_BASE port=$DB_PORTA user=$DB_USUARIO password=$DB_SENHA"))) {
-  echo "Erro(12) ao tentar conectar no servidor.";
+
+$id   = isset($_GET["id"])   ? (int) $_GET["id"] : 0;
+$data = isset($_GET["data"]) ? (string) $_GET["data"] : "";
+if (!preg_match('/^\d{4}-\d{1,2}-\d{1,2}$/', $data)) {
+  echo "<script>window.opener.alert('Data invalida.');window.close();</script>\n";
   exit;
 }
 
